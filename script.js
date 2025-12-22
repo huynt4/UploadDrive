@@ -52,6 +52,7 @@ const targetStatus = document.getElementById("target_status");
 const targetFolderList = document.getElementById("target_folder_list");
 const reloadTargetFoldersButton = document.getElementById("reload_target_folders");
 const goBackTargetFolderButton = document.getElementById("go_back_target_folder"); // Nút Quay lại ICON
+const createFolderButton = document.getElementById("create_folder_button"); // Nút Tạo thư mục mới
 
 // Danh sách File (Phần dưới)
 const listButton = document.getElementById("list_button");
@@ -103,6 +104,7 @@ function gisLoaded() {
     // Thiết lập sự kiện cho các nút
     if(authorizeButton) authorizeButton.onclick = handleAuthClick;
     if(signoutButton) signoutButton.onclick = handleSignoutClick;
+    if(createFolderButton) createFolderButton.onclick = handleCreateFolder;
     
     fileInputFiles.onchange = (e) => { filesToUpload = Array.from(e.target.files); updateUploadInputStatus(); };
     fileInputFolder.onchange = (e) => { filesToUpload = Array.from(e.target.files); updateUploadInputStatus(); };
@@ -165,6 +167,7 @@ function handleAuthClick() {
         await listFiles(); // Tải danh sách file phía dưới
         // Tải thư mục đích ban đầu (Không push lịch sử)
         await listTargetFolders('root', 'Drive của tôi', false); 
+        createFolderButton.disabled = false;
     };
     
     // Yêu cầu lấy Access Token
@@ -198,6 +201,7 @@ function handleSignoutClick() {
     targetFolderName = 'Drive của tôi';
     updateUploadInputStatus();
     updateTargetStatus(); // Cập nhật trạng thái Nơi lưu về mặc định
+    createFolderButton.disabled = true;
 }
 
 
@@ -565,4 +569,40 @@ function formatDateCustom(isoString) {
     const minutes = String(date.getMinutes()).padStart(2, '0');
 
     return `${day}/${month}/${year} ${hours}:${minutes}`;
+}
+
+/**
+ * Hàm xử lý tạo thư mục mới (Thêm mới hoàn toàn)
+ */
+async function handleCreateFolder() {
+    const folderName = prompt("Nhập tên thư mục mới:");
+    
+    // Nếu không nhập hoặc bấm Cancel thì thoát
+    if (!folderName || folderName.trim() === "") return;
+
+    try {
+        // Metadata định nghĩa tên và loại là thư mục
+        const fileMetadata = {
+            'name': folderName,
+            'mimeType': 'application/vnd.google-apps.folder',
+            'parents': [targetFolderId] // Tạo bên trong thư mục đang chọn ở Cột 2
+        };
+
+        const response = await gapi.client.drive.files.create({
+            resource: fileMetadata,
+            fields: 'id, name'
+        });
+
+        console.log("Đã tạo thư mục ID: " + response.result.id);
+        
+        // Tải lại danh sách thư mục ở Cột 2 để hiển thị thư mục vừa tạo
+        // (Dùng false để không đẩy thêm một bước vào lịch sử duyệt)
+        await listTargetFolders(targetFolderId, targetFolderName, false);
+        
+        alert(`Đã tạo thư mục "${folderName}" thành công!`);
+
+    } catch (err) {
+        console.error("Lỗi tạo thư mục:", err);
+        alert("Lỗi: " + (err.result?.error?.message || "Không thể tạo thư mục. Hãy kiểm tra quyền truy cập."));
+    }
 }
