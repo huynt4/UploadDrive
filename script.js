@@ -1,4 +1,4 @@
-const CLIENT_ID = "957298442128-v4c9rc83fud515f2is92p97lojjoiuja.apps.googleusercontent.com"; 
+const CLIENT_ID = "957298442128-miloqbhktrs3icl2kgj72qmuiv1q3786.apps.googleusercontent.com"; 
 const API_KEY = "AIzaSyCxJzJVa5OUlnPDKvyxiUqkIJGQ8-hxZtU"; 
 
 // PHẠM VI TRUY CẬP (SCOPE) - Cần quyền đọc và ghi vào Google Drive
